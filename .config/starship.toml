@@ -1,0 +1,53 @@
+# Ax-Shell style prompt:   yeab in ~  󰘬 main
+#                            λ
+# Previous Caelestia prompt: ~/.config/starship-caelestia.toml
+add_newline = true
+command_timeout = 1000
+
+format = """\
+$username[in](white) $directory$git_branch$git_state$git_status$cmd_duration$python$nodejs
+  $character"""
+
+[username]
+show_always = true
+format = "[$user]($style) "
+style_user = "bold italic fg:16"
+style_root = "bold italic red"
+
+[directory]
+format = "[$path]($style)[$read_only]($read_only_style) "
+style = "fg:7"
+read_only = " "
+truncation_length = 3
+truncate_to_repo = false
+truncation_symbol = "…/"
+
+[character]
+success_symbol = "[λ](bold fg:17)"
+error_symbol = "[λ](bold red)"
+vimcmd_symbol = "[λ](bold green)"
+
+[git_branch]
+format = "[󰘬 $branch]($style) "
+style = "fg:8"
+
+[git_status]
+format = "([$all_status$ahead_behind]($style) )"
+style = "fg:18"
+
+[git_state]
+format = '\([$state( $progress_current/$progress_total)]($style)\) '
+style = "bold fg:8"
+
+[cmd_duration]
+format = "[󱦟 $duration]($style) "
+style = "fg:3"
+
+[python]
+format = "[ $virtualenv]($style) "
+detect_extensions = []
+detect_files = []
+style = "fg:3"
+
+[nodejs]
+disabled = true

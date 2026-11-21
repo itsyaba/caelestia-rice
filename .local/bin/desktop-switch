@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Switch between desktop profiles: caelestia <-> ii (end-4 illogical-impulse)
+# Usage: desktop-switch [caelestia|ii|toggle|status]
+#
+# Each profile owns its own ~/.config/hypr and GTK colour files. The inactive
+# profile is parked in ~/.local/share/desktop-profiles/<name>/. Switching moves
+# the folders (instant, same disk), reloads Hyprland and swaps the shells.
+set -euo pipefail
+
+P="$HOME/.local/share/desktop-profiles"
+C="$HOME/.config"
+SWAPPED=(hypr gtk-3.0/gtk.css gtk-4.0/gtk.css)
+
+cur=$(cat "$P/active" 2>/dev/null || echo caelestia)
+arg=${1:-toggle}
+case $arg in
+  status) echo "$cur"; exit 0 ;;
+  toggle) [[ $cur == caelestia ]] && target=ii || target=caelestia ;;
+  caelestia|ii) target=$arg ;;
+  *) echo "usage: desktop-switch [caelestia|ii|toggle|status]" >&2; exit 1 ;;
+esac
+[[ $target == "$cur" ]] && { echo "already on $cur"; exit 0; }
+[[ -d $P/$target/hypr ]] || { echo "profile '$target' has no hypr config in $P/$target" >&2; exit 1; }
+
+notify() { notify-send -a desktop-switch "Desktop" "$1" 2>/dev/null || true; }
+
+# 1. park the current profile's files, bring in the target's
+for f in "${SWAPPED[@]}"; do
+  if [[ -e $C/$f ]]; then
+    mkdir -p "$(dirname "$P/$cur/$f")"
+    rm -rf "${P:?}/$cur/$f"
+    mv "$C/$f" "$P/$cur/$f"
+  fi
+  if [[ -e $P/$target/$f ]]; then
+    mkdir -p "$(dirname "$C/$f")"
+    mv "$P/$target/$f" "$C/$f"
+  fi
+done
+echo "$target" > "$P/active"
+
+# 2. stop the old shell and its helpers
+case $cur in
+  caelestia) caelestia shell -k 2>/dev/null || qs kill -c caelestia 2>/dev/null || true
+             pkill -x gammastep || true ;;
+  ii)        qs kill -c ii 2>/dev/null || true
+             pkill -x hypridle || true ;;
+esac
+
+# 3. reload Hyprland with the new config
+hyprctl reload >/dev/null
+sleep 1
+
+# 4. start the new shell and its helpers
+case $target in
+  ii)
+    export ILLOGICAL_IMPULSE_VIRTUAL_ENV="$HOME/.local/state/quickshell/.venv"
+    export qsConfig=ii
+    setsid -f qs -c ii >/dev/null 2>&1
+    pgrep -x hypridle >/dev/null || setsid -f hypridle >/dev/null 2>&1
+    hyprctl setcursor Bibata-Modern-Classic 24 >/dev/null 2>&1 || true
+    ;;
+  caelestia)
+    setsid -f caelestia shell -d >/dev/null 2>&1
+    pgrep -x gammastep >/dev/null || setsid -f sh -c 'sleep 1; gammastep' >/dev/null 2>&1
+    ;;
+esac
+
+notify "Switched to $target"
+echo "switched: $cur -> $target  (log out/in for a completely clean start)"

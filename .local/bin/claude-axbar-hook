@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Claude Code hook → ~/.cache/axbar/claude-sessions.json, read by the axbar Quickshell bar.
+# Usage (from settings.json hooks): claude-axbar-hook <working|done|waiting|end>
+# Finds the Hyprland window the session runs in by walking up the process tree.
+set -u
+state="${1:-done}"
+input="$(cat)"
+dir="$HOME/.cache/axbar"; db="$dir/claude-sessions.json"
+mkdir -p "$dir"
+
+sid=$(jq -r '.session_id // empty' <<<"$input"); [ -n "$sid" ] || exit 0
+cwd=$(jq -r '.cwd // empty' <<<"$input")
+
+# Window: first ancestor pid that is a Hyprland client.
+clients=$(hyprctl clients -j 2>/dev/null) || exit 0
+pid=$PPID; addr=""
+while [ "${pid:-1}" -gt 1 ]; do
+    addr=$(jq -r --argjson p "$pid" '.[] | select(.pid == $p) | .address' <<<"$clients" | head -1)
+    [ -n "$addr" ] && break
+    pid=$(awk '{print $4}' "/proc/$pid/stat" 2>/dev/null) || break
+done
+[ -n "$addr" ] || [ "$state" = end ] || exit 0   # headless (claude -p etc.): ignore
+
+# Notification fires both for permission prompts and for "idle, waiting for your input"
+# (~60 s after a reply). Only a real permission/question counts as "needs you".
+if [ "$state" = waiting ]; then
+    ntype=$(jq -r '.notification_type // empty' <<<"$input")
+    nmsg=$(jq -r '.message // empty' <<<"$input")
+    if [ "$ntype" = idle_prompt ] || grep -qi 'waiting for your input' <<<"$nmsg"; then exit 0; fi
+fi
+
+msg=""
+if [ "$state" = done ]; then
+    msg=$(jq -r '.last_assistant_message // empty' <<<"$input")
+    if [ -z "$msg" ]; then
+        tp=$(jq -r '.transcript_path // empty' <<<"$input")
+        [ -f "$tp" ] && msg=$(tail -n 80 "$tp" | jq -rs '[.[] | select(.type=="assistant") | .message.content[]? | select(.type=="text") | .text] | last // ""' 2>/dev/null)
+    fi
+elif [ "$state" = waiting ]; then
+    msg=$(jq -r '.message // "Needs your input"' <<<"$input")
+fi
+msg=$(tr '\n' ' ' <<<"$msg" | sed 's/[*`#]//g; s/  */ /g' | cut -c1-160)
+
+(
+    flock 9
+    [ -s "$db" ] || echo '{}' >"$db"
+    if [ "$state" = end ]; then
+        jq --arg s "$sid" 'del(.[$s])' "$db"
+    else
+        jq --arg s "$sid" --arg st "$state" --arg a "${addr#0x}" --arg c "$cwd" --arg m "$msg" \
+           --argjson t "$(date +%s%3N)" \
+           '.[$s] = ((.[$s] // {}) + {status:$st, address:$a, cwd:$c, updated:$t} + (if $m != "" then {message:$m} else {} end))' "$db"
+    fi >"$db.tmp" && mv "$db.tmp" "$db"
+) 9>"$dir/.lock"
+exit 0

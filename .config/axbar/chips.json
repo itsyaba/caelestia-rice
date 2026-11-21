@@ -1,0 +1,4 @@
+[
+  { "icon": "memory",  "command": "free -m | awk '/Mem:/{printf \"%.1f GB\", $3/1024}'", "interval": 10, "click": "kitty -e btop" },
+  { "icon": "storage", "command": "df -h / | awk 'NR==2{print $5}'", "interval": 120, "click": "thunar /" }
+]

@@ -1,0 +1,33 @@
+// Ax-Shell style greeting (port of Axenide's terminal look).
+// Colours 16/17/18 = Caelestia primary/secondary/tertiary, so it follows the wallpaper.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "sixel",
+    "source": "~/.config/fastfetch/ax/ax.png",
+    "width": 28,
+    "height": 14,
+    "padding": { "top": 1, "left": 2, "right": 4 }
+  },
+  "display": {
+    "separator": " :: ",
+    "color": { "keys": "38;5;16", "separator": "37", "output": "37" }
+  },
+  "modules": [
+    { "type": "custom", "format": "{#38;5;7}• ───────── {#1;3;38;5;17}Hardware Information{#0;38;5;7} ───────── •" },
+    { "type": "host",    "key": " 󰌢", "format": "{name}" },
+    { "type": "cpu",     "key": " ", "format": "{name} ({cores-logical})" },
+    { "type": "gpu",     "key": " 󰾲", "format": "{name}" },
+    { "type": "memory",  "key": " 󰍛", "format": "{used} / {total} ({percentage})" },
+    { "type": "display", "key": " 󰍹", "format": "{width}x{height}" },
+    { "type": "custom", "format": "{#38;5;7}• ───────── {#1;3;38;5;17}Software Information{#0;38;5;7} ───────── •" },
+    { "type": "os",      "key": " 󰣇", "format": "{name}" },
+    { "type": "kernel",  "key": " ", "format": "{release}" },
+    { "type": "wm",      "key": " 󰖲", "format": "{pretty-name}" },
+    { "type": "shell",   "key": " ", "format": "{pretty-name} {version}" },
+    { "type": "terminal","key": " ", "format": "{pretty-name}" },
+    { "type": "custom", "format": "{#38;5;7}• ──────────────────────────────────────── •" },
+    "break",
+    { "type": "custom", "format": "        {#31}󰮯   {#32}󰊠   {#33}󰊠   {#34}󰊠   {#35}󰊠   {#36}󰊠   {#38;5;16}󰊠   {#38;5;17}󰊠" }
+  ]
+}

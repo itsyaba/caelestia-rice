@@ -1,0 +1,124 @@
+{
+    "appearance": {
+        "anim": {
+            "durations": {
+                "scale": 0.8
+            }
+        },
+        "transparency": {
+            "base": 0.55,
+            "enabled": true,
+            "layers": 0.4
+        }
+    },
+    "background": {
+        "desktopClock": {
+            "enabled": true,
+            "position": "top-center",
+            "scale": 1.4,
+            "shadow": {
+                "blur": 0.4,
+                "enabled": false,
+                "opacity": 0.5
+            }
+        },
+        "visualiser": {
+            "autoHide": true,
+            "blur": true,
+            "enabled": false,
+            "rounding": 2,
+            "spacing": 2.5
+        },
+        "wallpaperEnabled": true
+    },
+    "bar": {
+        "clock": {
+            "background": true
+        },
+        "persistent": false,
+        "popouts": {
+            "tray": true
+        },
+        "scrollActions": {
+            "workspaces": true
+        },
+        "showOnHover": true,
+        "tray": {
+            "background": false,
+            "compact": true,
+            "recolour": false
+        },
+        "workspaces": {
+            "activeIndicator": true,
+            "occupiedBg": true,
+            "shown": 6
+        }
+    },
+    "border": {
+        "rounding": 21,
+        "thickness": 10
+    },
+    "general": {
+        "apps": {
+            "terminal": [
+                "kitty"
+            ]
+        }
+    },
+    "launcher": {
+        "favouriteApps": [
+            "zen",
+            "dev.zed.Zed",
+            "spotify",
+            "io.github.kukuruzka165.materialgram",
+            "kitty",
+            "io.github.seadve.Kooha"
+        ],
+        "useFuzzy": {
+            "apps": false
+        }
+    },
+    "notifs": {
+        "defaultExpireTimeout": 6500
+    },
+    "services": {
+        "clockFormat": "Auto",
+        "smartScheme": false,
+        "weatherUnits": "Celsius"
+    },
+    "utilities": {
+        "quickToggles": [
+            {
+                "enabled": true,
+                "id": "wifi"
+            },
+            {
+                "enabled": true,
+                "id": "bluetooth"
+            },
+            {
+                "enabled": true,
+                "id": "mic"
+            },
+            {
+                "enabled": true,
+                "id": "settings"
+            },
+            {
+                "enabled": false,
+                "id": "gameMode"
+            },
+            {
+                "enabled": true,
+                "id": "dnd"
+            },
+            {
+                "enabled": false,
+                "id": "vpn"
+            }
+        ],
+        "toasts": {
+            "nowPlaying": true
+        }
+    }
+}

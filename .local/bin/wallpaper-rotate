@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Set a random wallpaper from ~/Pictures/Wallpapers (all subfolders) on whichever
+# desktop is active (Caelestia or end-4/ii). Run by wallpaper-rotate.timer every 6h.
+set -euo pipefail
+
+DIR="$HOME/Pictures/Wallpapers"
+LAST="$HOME/.local/state/wallpaper-rotate.last"
+mkdir -p "$(dirname "$LAST")"
+
+last=$(cat "$LAST" 2>/dev/null || true)
+img=$(find "$DIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) \
+      ! -path "$last" | shuf -n1)
+[[ -n $img ]] || { echo "no wallpapers in $DIR" >&2; exit 1; }
+
+profile=$(cat "$HOME/.local/share/desktop-profiles/active" 2>/dev/null || echo caelestia)
+case $profile in
+  ii)
+    export ILLOGICAL_IMPULSE_VIRTUAL_ENV="$HOME/.local/state/quickshell/.venv"
+    "$HOME/.config/quickshell/ii/scripts/colors/switchwall.sh" --image "$img"
+    ;;
+  *)
+    caelestia wallpaper -f "$img"
+    ;;
+esac
+
+echo "$img" > "$LAST"
+echo "wallpaper ($profile): $img"
