@@ -1,0 +1,50 @@
+#!/bin/bash
+# Mirror every Omarchy wallpaper into ~/Pictures/Wallpapers/omarchy/<theme>/ as symlinks,
+# for Caelestia's wallpaper picker (paths.wallpaperDir in ~/.config/caelestia/shell.json).
+#   <name>.webp       the still (picking it plays its intro, if the theme ships one)
+#   live-<name>.webp  a still that has a looping video: picking it switches Caelestia
+#                     to the loop (done by axbar's Intro.qml). A reflink copy, not a link:
+#                     Caelestia resolves links, which would hide the "live-" name.
+# Sources: packaged themes, user themes (~/.config/omarchy/themes) and user backgrounds
+# (~/.config/omarchy/backgrounds/<theme>). Re-run after Omarchy updates add wallpapers.
+set -euo pipefail
+
+out="$HOME/Pictures/Wallpapers/omarchy"
+mkdir -p "$out"
+# Only ever remove what this script makes: links and live-* copies (and emptied folders).
+find "$out" -type l -delete
+find "$out" -mindepth 2 -maxdepth 2 -type f -name 'live-*' -delete
+find "$out" -mindepth 1 -type d -empty -delete
+
+stills=0 live=0
+add() { # <theme> <dir with stills>
+  local theme=$1 dir=$2 f base stem
+  [[ -d $dir ]] || return 0
+  for f in "$dir"/*; do
+    [[ -f $f ]] || continue
+    case ${f,,} in *.jpg | *.jpeg | *.png | *.webp) ;; *) continue ;; esac
+    base=${f##*/}
+    stem=${base%.*}
+    mkdir -p "$out/$theme"
+    ln -sfn "$f" "$out/$theme/$base"
+    stills=$((stills + 1))
+    for e in mp4 webm mkv mov; do
+      if [[ -f $dir/loops/$stem.$e ]]; then
+        cp --reflink=auto -f "$f" "$out/$theme/live-$base"
+        live=$((live + 1))
+        break
+      fi
+    done
+  done
+}
+
+for t in /usr/share/omarchy/themes/*/ "$HOME"/.config/omarchy/themes/*/; do
+  [[ -d $t ]] || continue
+  add "$(basename "$t")" "$t/backgrounds"
+done
+for t in "$HOME"/.config/omarchy/backgrounds/*/; do
+  [[ -d $t ]] || continue
+  add "$(basename "$t")" "$t"
+done
+
+echo "$stills wallpapers ($live with a live loop) in $out"

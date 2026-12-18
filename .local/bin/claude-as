@@ -1,0 +1,37 @@
+#!/bin/bash
+# claude-as <main|second> [claude args...]
+# Runs Claude Code pinned to one account, whichever one Omarchy has "active".
+#   main   = the original login (~/.claude)            -> `cc`
+#   second = the added account (label in CCB_LABEL)    -> `ccb`
+# Added accounts share projects/memory/chats/skills/settings with ~/.claude
+# (Omarchy's agent-account system symlinks them), only the login differs.
+set -uo pipefail
+which=${1:-main}; shift || true
+label=${CCB_LABEL:-Second}
+
+homes=$(omarchy-agent-account-state homes claude) || exit 1
+if [[ $which == main ]]; then
+  home=$(awk -F'\t' '$4=="1"{print $2; exit}' <<<"$homes")
+else
+  home=$(awk -F'\t' '$4!="1"{print $2; exit}' <<<"$homes")
+  if [[ -z $home ]]; then
+    echo "No second Claude account yet: signing it in (private browser window opens)."
+    echo "Your main account stays logged in."
+    omarchy-agent-account-add claude "$label" || exit 1
+    # Adding makes the new account the default; put Main back so `cc` and
+    # plain `claude` are unchanged.
+    omarchy-agent-account-state use claude main >/dev/null
+    homes=$(omarchy-agent-account-state homes claude) || exit 1
+    home=$(awk -F'\t' '$4!="1"{print $2; exit}' <<<"$homes")
+    [[ -n $home ]] || { echo "Sign-in didn't finish." >&2; exit 1; }
+  fi
+fi
+
+# ~/.claude must stay implicit (it pairs with ~/.claude.json); other homes are explicit.
+if [[ $home == "$HOME/.claude" ]]; then
+  unset CLAUDE_CONFIG_DIR
+  export OMARCHY_AGENT_CLAUDE_HOME=
+else
+  export CLAUDE_CONFIG_DIR=$home OMARCHY_AGENT_CLAUDE_HOME=$home
+fi
+exec omarchy-agent-account-exec claude "$@"

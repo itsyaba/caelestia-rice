@@ -1,0 +1,44 @@
+#!/bin/bash
+# sudo askpass helper: a password modal (~/.config/quickshell/askpass) on whatever workspace
+# you're on, so sudo works without a terminal, e.g. from Claude Code (SUDO_ASKPASS is set in
+# ~/.claude/settings.json "env"; sudo uses it automatically when there is no tty).
+# The password travels through a FIFO in $XDG_RUNTIME_DIR straight to sudo: never on disk,
+# never in a process's arguments.
+set -u
+
+run=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+fifo=$(mktemp -u "$run/askpass.XXXXXX")
+mkfifo -m 600 "$fifo" || exit 1
+trap 'rm -f "$fifo"' EXIT
+
+# sudo asks again after a wrong password: same sudo pid → show "try again"
+find "$run" -maxdepth 1 -name 'askpass-*.try' -mmin +3 -delete 2>/dev/null
+mark="$run/askpass-$PPID.try"
+retry=0
+[[ -e $mark ]] && retry=1
+: >"$mark"
+
+# what's being authorised: the parent sudo's command line, minus sudo and its options
+cmd=$(tr '\0' ' ' </proc/$PPID/cmdline 2>/dev/null | sed -E 's/^([^ ]*\/)?sudo( +-[A-Za-z]+)* +//; s/ +$//')
+
+# who's asking: Claude if a Claude Code process is up the tree
+who="A command"
+p=$PPID
+while [[ $p -gt 1 ]]; do
+  if tr '\0' ' ' </proc/$p/cmdline 2>/dev/null | grep -q -E '(^|/)claude( |$)|claude-code'; then
+    who="Claude"
+    break
+  fi
+  p=$(awk '{print $4}' /proc/$p/stat 2>/dev/null || echo 1)
+done
+
+{
+  ASKPASS_FIFO=$fifo ASKPASS_PROMPT=${1:-Password} ASKPASS_COMMAND=$cmd ASKPASS_WHO=$who ASKPASS_RETRY=$retry \
+    qs -p "$HOME/.config/quickshell/askpass/shell.qml" >/dev/null 2>&1
+  # if the modal died without answering, unblock the reader below
+  timeout 1 sh -c ': >"$1"' sh "$fifo" 2>/dev/null
+} &
+
+pw=$(timeout 600 cat "$fifo")
+[[ -n $pw ]] || exit 1
+printf '%s\n' "$pw"
