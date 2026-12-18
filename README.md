@@ -32,7 +32,7 @@ Font: [Lexend](https://fonts.google.com/specimen/Lexend). Icons: Material Symbol
 | `.config/caelestia/hypr-look.lua` | Glass blur + macOS-style motion |
 | `.config/caelestia/hypr-recess.lua` | Recessed / raised window depth that follows the Caelestia scheme |
 | `.config/caelestia/shell.json` | Caelestia shell settings |
-| `.config/quickshell/pebble/` | Pebble panels: control corner (`Super+O`), Studio (`Super+Shift+O`), Usage limits (`Super+Ctrl+O`) |
+| `.config/quickshell/pebble/` | Pebble panels: control corner (`Super+O`), Studio (`Super+Shift+O`), Usage limits (`Super+Ctrl+O` or `Super+Alt+O`, per account: cc, ccb, Codex) |
 | `.config/quickshell/gshot`, `desktop-media`, `hypr-settings` | Screenshot UI, desktop music card, settings panel |
 | `.config/fastfetch/`, `.config/fish/`, `.config/kitty/`, `.config/tmux/`, `starship*.toml` | Terminal setup |
 | `.local/bin/` | Helper scripts: `desktop-switch`, `wallpaper-rotate`, `pebble-usage`, `gshot`, … |
