@@ -63,3 +63,6 @@ end)
 
 -- sudo password modal (~/.local/bin/claude-askpass → ~/.config/quickshell/askpass): blur the desktop behind it
 hl.layer_rule({ match = { namespace = "askpass" }, blur = true, ignore_alpha = 0.1, animation = "fade" })
+
+-- Satty screenshot editor (~/.local/bin/shot): centred, 85% of the screen, opaque
+o.window("^com[.]gabm[.]satty$", { float = true, center = true, size = "(monitor_w*0.85) (monitor_h*0.85)", tag = "-default-opacity" })

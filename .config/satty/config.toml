@@ -1,0 +1,20 @@
+# Satty: screenshot annotation (opened by ~/.local/bin/shot)
+[general]
+early-exit = ["copy", "save"]          # copy or save closes the editor
+initial-tool = "arrow"
+copy-command = "wl-copy"
+annotation-size-factor = 1.4
+output-filename = "~/Pictures/Screenshots/%Y-%m-%d_%H-%M-%S.png"
+save-after-copy = true                  # Enter copies AND keeps a file
+actions-on-enter = ["save-to-clipboard"]
+actions-on-escape = ["exit"]
+no-window-decoration = true
+disable-notifications = false
+
+[font]
+family = "Inter"
+style = "SemiBold"
+
+# Caelestia palette (primary, secondary, tertiary, error) + basics
+[color-palette]
+palette = ["#eabf89", "#f97758", "#ffccb9", "#dec2a2", "#ffffff", "#120d08"]

@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# shot: take a screenshot and open it in Satty for annotation.
+#   shot region   pick an area on the live screen
+#   shot freeze   freeze the screen first, then pick an area (menus/tooltips stay put)
+#   shot full     the monitor under focus
+# In Satty: Enter copies (and saves to ~/Pictures/Screenshots), Ctrl+S saves, Esc closes.
+# --floating-hack: Satty 0.23 panics on small images (under ~300x200) without it.
+set -u
+mode=${1:-region}
+
+# Selection colours follow the current Caelestia scheme when there is one.
+scheme="$HOME/.local/state/caelestia/scheme.json"
+accent=eabf89 surface=120d08
+if [ -r "$scheme" ]; then
+    accent=$(jq -r '.colours.primary // "eabf89"' "$scheme")
+    surface=$(jq -r '.colours.surface // "120d08"' "$scheme")
+fi
+pick() { slurp -d -b "#${surface}66" -c "#${accent}ff" -s "#${accent}22" -B "#00000000" -w 2; }
+
+satty_open() { satty --floating-hack -f -; }
+
+case $mode in
+    full)
+        out=$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .name')
+        grim -o "$out" - | satty_open ;;
+    freeze)
+        # hyprpicker -r draws the current frame over every monitor; capture while it's up
+        hyprpicker -r >/dev/null 2>&1 &
+        freezer=$!
+        sleep 0.2
+        geo=$(pick)
+        if [ -z "$geo" ]; then kill "$freezer" 2>/dev/null; exit 0; fi
+        sleep 0.05   # slurp's overlay fades out
+        tmp=$(mktemp --suffix=.png)
+        grim -g "$geo" "$tmp"
+        kill "$freezer" 2>/dev/null
+        satty_open <"$tmp"; rm -f "$tmp" ;;
+    region)
+        geo=$(pick) || exit 0
+        [ -n "$geo" ] || exit 0
+        grim -g "$geo" - | satty_open ;;
+    *) echo "usage: shot [region|freeze|full]" >&2; exit 2 ;;
+esac
