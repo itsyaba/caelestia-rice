@@ -493,7 +493,7 @@ ShellRoot {
                 const w = win(s.address);
                 if (!w) continue;
                 const t = cleanTitle(w.title);
-                out.push({ sid, status: s.status, address: s.address, updated: s.updated, message: s.message ?? "",
+                out.push({ sid, status: s.status, address: s.address, updated: s.updated, message: s.message ?? "", agent: s.agent ?? "cc",
                            title: (t && !/^claude$/i.test(t)) ? t : (s.cwd ?? "").split("/").pop() || "claude" });
             }
             return out.sort((a, b) => b.updated - a.updated);
@@ -521,7 +521,7 @@ ShellRoot {
         function addToast(sid: string, s: var): void {
             const w = win(s.address);
             const t = cleanTitle(w?.title ?? "");
-            const entry = { sid, status: s.status, address: s.address, message: s.message ?? "",
+            const entry = { sid, status: s.status, address: s.address, message: s.message ?? "", agent: s.agent ?? "cc",
                             title: t || (s.cwd ?? "").split("/").pop() || "claude" };
             toasts = toasts.filter(x => x.sid !== sid).concat([entry]).slice(-3);
             toastWin.screen = shell.focusedScreen();

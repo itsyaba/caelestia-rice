@@ -15,7 +15,7 @@ import Quickshell.Wayland
 PanelWindow {
     id: root
 
-    // [{ sid, status, title, message, address }]: newest last
+    // [{ sid, status, title, message, address, agent }]: newest last. agent: cc, ccb or codex
     property var toasts: []
     signal jump(string sid)
     signal dismiss(string sid)
@@ -24,7 +24,10 @@ PanelWindow {
     property var shown: null          // what's drawn (kept during the close animation)
     property int phase: 0             // 0 hidden · 1 pill · 2 open
     readonly property bool waiting: shown?.status === "waiting"
-    readonly property color tone: waiting ? "#f5b452" : "#d97757"
+    readonly property bool codex: shown?.agent === "codex"
+    readonly property color tone: waiting ? "#f5b452" : codex ? "#8fb4ff" : "#d97757"
+    readonly property url icon: Qt.resolvedUrl(codex ? "codex.svg" : "claude.svg")
+    readonly property string who: codex ? "CODEX" : "CLAUDE · " + (shown?.agent ?? "cc").toUpperCase()
     readonly property color ink: "#0c0c0e"
 
     onCurChanged: {
@@ -124,7 +127,7 @@ PanelWindow {
             anchors.centerIn: parent
             width: 18; height: 18
             sourceSize: Qt.size(36, 36)
-            source: Qt.resolvedUrl("claude.svg")
+            source: root.icon
             opacity: root.phase === 1 ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 150 } }
             RotationAnimation on rotation { running: root.phase === 1; loops: Animation.Infinite; from: 0; to: 360; duration: 900 }
@@ -202,7 +205,7 @@ PanelWindow {
                     anchors.centerIn: parent
                     width: 28; height: 28
                     sourceSize: Qt.size(56, 56)
-                    source: Qt.resolvedUrl("claude.svg")
+                    source: root.icon
                     SequentialAnimation on scale {
                         running: root.waiting && root.phase === 2
                         loops: Animation.Infinite
@@ -219,7 +222,7 @@ PanelWindow {
                 RowLayout {
                     spacing: 7
                     Text {
-                        text: "CLAUDE"
+                        text: root.who
                         font.family: Theme.family; font.pixelSize: 10; font.weight: Font.DemiBold
                         font.letterSpacing: 2.2
                         color: Qt.rgba(1, 1, 1, 0.45)

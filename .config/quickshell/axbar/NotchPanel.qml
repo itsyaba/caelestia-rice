@@ -568,7 +568,7 @@ PanelWindow {
                                         anchors.centerIn: parent
                                         visible: row.st !== "done"
                                         width: 16; height: 16; sourceSize: Qt.size(32, 32)
-                                        source: Qt.resolvedUrl("claude.svg")
+                                        source: Qt.resolvedUrl(row.modelData.agent === "codex" ? "codex.svg" : "claude.svg")
                                         RotationAnimation on rotation { running: row.st === "working" && root.open; loops: Animation.Infinite; from: 0; to: 360; duration: 2200 }
                                         SequentialAnimation on scale {
                                             running: row.st === "waiting" && root.open; loops: Animation.Infinite

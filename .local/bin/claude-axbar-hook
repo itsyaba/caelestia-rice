@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
 # Claude Code hook → ~/.cache/axbar/claude-sessions.json, read by the axbar Quickshell bar.
-# Usage (from settings.json hooks): claude-axbar-hook <working|done|waiting|end>
+# Usage (from settings.json hooks): claude-axbar-hook <working|done|waiting|end> [agent]
+# agent: cc / ccb (Claude Code, told apart by CLAUDE_CONFIG_DIR, which claude-as sets for
+# added accounts) or codex (passed by ~/.codex/hooks.json). Shown on the toast.
 # Finds the Hyprland window the session runs in by walking up the process tree.
 set -u
 state="${1:-done}"
+agent="${2:-}"
+if [ -z "$agent" ]; then
+    if [ -n "${CLAUDE_CONFIG_DIR:-}" ] && [ "${CLAUDE_CONFIG_DIR%/}" != "$HOME/.claude" ]; then agent=ccb; else agent=cc; fi
+fi
 input="$(cat)"
 dir="$HOME/.cache/axbar"; db="$dir/claude-sessions.json"
 mkdir -p "$dir"
@@ -37,7 +43,8 @@ if [ "$state" = done ]; then
         [ -f "$tp" ] && msg=$(tail -n 80 "$tp" | jq -rs '[.[] | select(.type=="assistant") | .message.content[]? | select(.type=="text") | .text] | last // ""' 2>/dev/null)
     fi
 elif [ "$state" = waiting ]; then
-    msg=$(jq -r '.message // "Needs your input"' <<<"$input")
+    # Claude's Notification has .message; Codex's PermissionRequest names the tool instead.
+    msg=$(jq -r '.message // (if .tool_name then "Wants permission: \(.tool_name)" + (if (.tool_input.command? // "") != "" then " · \(.tool_input.command | if type == "array" then join(" ") else tostring end)" else "" end) else "Needs your input" end)' <<<"$input")
 fi
 msg=$(tr '\n' ' ' <<<"$msg" | sed 's/[*`#]//g; s/  */ /g' | cut -c1-160)
 
@@ -47,9 +54,9 @@ msg=$(tr '\n' ' ' <<<"$msg" | sed 's/[*`#]//g; s/  */ /g' | cut -c1-160)
     if [ "$state" = end ]; then
         jq --arg s "$sid" 'del(.[$s])' "$db"
     else
-        jq --arg s "$sid" --arg st "$state" --arg a "${addr#0x}" --arg c "$cwd" --arg m "$msg" \
+        jq --arg s "$sid" --arg st "$state" --arg a "${addr#0x}" --arg c "$cwd" --arg m "$msg" --arg ag "$agent" \
            --argjson t "$(date +%s%3N)" \
-           '.[$s] = ((.[$s] // {}) + {status:$st, address:$a, cwd:$c, updated:$t} + (if $m != "" then {message:$m} else {} end))' "$db"
+           '.[$s] = ((.[$s] // {}) + {status:$st, address:$a, cwd:$c, agent:$ag, updated:$t} + (if $m != "" then {message:$m} else {} end))' "$db"
     fi >"$db.tmp" && cat "$db.tmp" >"$db" && rm -f "$db.tmp"   # in place: keeps axbar's file watch alive
 ) 9>"$dir/.lock"
 exit 0
