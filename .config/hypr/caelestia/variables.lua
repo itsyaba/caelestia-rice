@@ -97,7 +97,7 @@ return {
     kbCenterWindow             = "CTRL + SUPER + Backslash",
     kbNormalizeWindow          = "CTRL + SUPER + ALT + Backslash",
     kbWindowPip                = "SUPER + ALT + Backslash",
-    kbPinWindow                = "SUPER + P",
+    kbPinWindow                = "SUPER + SHIFT + P",
     kbWindowFullscreen         = "SUPER + F",
     kbWindowBorderedFullscreen = "SUPER + ALT + F",
     kbToggleWindowFloating     = "SUPER + ALT + Space",
@@ -106,7 +106,7 @@ return {
     -- Special workspaces toggles
     kbSpecialWs                = "SUPER + S",
     kbSlackWs                  = "SUPER + A",
-    kbUpNextWs                 = "SUPER + U",
+    kbUpNextWs                 = "SUPER + P",
     kbSystemMonitorWs          = "CTRL + SHIFT + Escape",
     kbMusicWs                  = "SUPER + M",
     kbCommunicationWs          = "SUPER + ALT + D",
