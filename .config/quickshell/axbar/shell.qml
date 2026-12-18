@@ -92,9 +92,18 @@ ShellRoot {
             readonly property bool shown: shell.peek || !introBusy && (!wsObj || (wsObj.toplevels?.values?.length ?? wsObj.lastIpcObject?.windows ?? 0) === 0)
 
             WlrLayershell.namespace: "axbar"
-            // Bottom on the empty desktop so Caelestia's notifications/drawers draw over it;
-            // Top while peeking (Super+J) so it shows above windows.
-            WlrLayershell.layer: shell.peek ? WlrLayer.Top : WlrLayer.Bottom
+            // Top, above Caelestia's full-screen drawers layer: on an empty desktop Caelestia
+            // widens its edge drag zone by the panels' dragThreshold (~50 px), which used to
+            // swallow every click on this bar. The mask below keeps input to the pills only,
+            // so the rest of the strip still reaches Caelestia (edge drags, dashboard hover).
+            WlrLayershell.layer: WlrLayer.Top
+            mask: Region {
+                regions: [
+                    Region { item: leftGroup },
+                    Region { item: centre },
+                    Region { item: rightGroup }
+                ]
+            }
             anchors { top: true; left: true; right: true }
             implicitHeight: shell.pillH + 6
             exclusiveZone: 0   // floats over the desktop; never pushes windows down
@@ -111,6 +120,7 @@ ShellRoot {
 
             // ── left: launcher + workspaces ──
             RowLayout {
+                id: leftGroup
                 anchors { left: parent.left; leftMargin: 6; top: parent.top; topMargin: 4 }
                 spacing: 6
 
@@ -257,6 +267,7 @@ ShellRoot {
             //   label: the session that matters most right now
             //   click: jump to the session waiting on you, else open the notch's Claude tab · right-click: usage panel
             RowLayout {
+                id: rightGroup
                 anchors { right: parent.right; rightMargin: 6; top: parent.top; topMargin: 4 }
                 spacing: 6
 
