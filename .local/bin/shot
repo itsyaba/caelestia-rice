@@ -2,6 +2,8 @@
 # shot: take a screenshot and open it in Satty for annotation.
 #   shot region   pick an area on the live screen
 #   shot freeze   freeze the screen first, then pick an area (menus/tooltips stay put)
+#   Picking: drag for an area, click a window for just that window, click the desktop
+#   for the whole monitor, Esc to cancel.
 #   shot full     the monitor under focus
 # In Satty: Enter copies (and saves to ~/Pictures/Screenshots), Ctrl+S saves, Esc closes.
 # --floating-hack: Satty 0.23 panics on small images (under ~300x200) without it.
@@ -15,7 +17,18 @@ if [ -r "$scheme" ]; then
     accent=$(jq -r '.colours.primary // "eabf89"' "$scheme")
     surface=$(jq -r '.colours.surface // "120d08"' "$scheme")
 fi
-pick() { slurp -d -b "#${surface}66" -c "#${accent}ff" -s "#${accent}22" -B "#00000000" -w 2; }
+# Windows on the visible workspaces (and any open special workspace) as click targets:
+# drag = area, click a window = that window, click the desktop = that monitor.
+targets() {
+    local shown
+    shown=$(hyprctl monitors -j | jq -c '[.[] | .activeWorkspace.id, .specialWorkspace.id] | map(select(. != 0))')
+    hyprctl clients -j | jq -r --argjson ws "$shown" '
+        .[] | select(.mapped and (.hidden | not) and ((.workspace.id) as $w | $ws | index($w)))
+        | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"'
+}
+pick() {
+    targets | slurp -o -d -b "#${surface}a6" -c "#${accent}ff" -s "#${accent}26" -B "#${accent}1a" -w 3
+}
 
 satty_open() { satty --floating-hack -f -; }
 

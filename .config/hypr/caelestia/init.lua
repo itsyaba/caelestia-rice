@@ -20,10 +20,6 @@ require("keybinds")
 
 -- Personal binds from CachyOS hypr-user.lua ---------------------------------
 
--- Super+Shift+S: instant full-screen screenshot
-hl.unbind("SUPER + SHIFT + S")
-hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("caelestia screenshot"))
-
 -- Media keys follow the most recently active player
 local media_keys = {
   ["play-pause"] = { "SUPER + Space", "XF86AudioPlay", "XF86AudioPause" },

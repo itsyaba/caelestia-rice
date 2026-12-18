@@ -120,8 +120,8 @@ return {
     kbAudioSettings            = "CTRL + ALT + V",
 
     -- Utilities
-    kbScreenshot               = "Print",
-    kbScreenshotFreeze         = "SUPER + SHIFT + S",
+    kbScreenshot               = "SUPER + SHIFT + S",
+    kbScreenshotFreeze         = "Print",
     kbScreenshotRegion         = "SUPER + SHIFT + ALT + S",
     kbRecord                   = "CTRL + ALT + R",
     kbRecordSound              = "SUPER + ALT + R",
