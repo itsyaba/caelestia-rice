@@ -2,34 +2,7 @@
 
 -- Settings
 hl.config({
-    cursor = {
-        hide_on_key_press = true,
-    },
-    dwindle = {
-        smart_split = true,
-    },
     general = {
-        allow_tearing = true,
-        border_size = 0,
-        gaps_in = 3,
-        gaps_out = 6,
+        layout = "dwindle",
     },
-})
-
--- Monitors
-hl.monitor({
-    output = "HDMI-A-1",
-    disabled = false,
-    mode = "1920x1080@60.00Hz",
-    position = "-1510x2520",
-    scale = 1,
-    cm = "srgb",
-})
-hl.monitor({
-    output = "eDP-1",
-    disabled = false,
-    mode = "1920x1080@60.01Hz",
-    position = "-3430x2510",
-    scale = 1,
-    cm = "srgb",
 })
