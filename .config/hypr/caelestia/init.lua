@@ -83,9 +83,9 @@ hl.gesture({ fingers = 3, direction = "down", action = fn.toggle("specialws") })
 hl.layer_rule({ match = { namespace = "caelestia-drawers" }, xray = true })
 
 -- Pebble panels (~/.config/quickshell/pebble): control corner (Super+O or bottom-left
--- hot corner), Studio (Super+Shift+O), Claude/Codex usage limits (Super+Ctrl+O)
+-- hot corner), Studio (Super+Shift+O), Claude/Codex usage limits (Super+Ctrl+O or Super+Alt+O)
 hl.on("hyprland.start", function() hl.exec_cmd("qs -c pebble -d") end)
-for key, panel in pairs({ ["SUPER + O"] = "corner", ["SUPER + SHIFT + O"] = "studio", ["SUPER + CTRL + O"] = "usage" }) do
+for key, panel in pairs({ ["SUPER + O"] = "corner", ["SUPER + SHIFT + O"] = "studio", ["SUPER + CTRL + O"] = "usage", ["SUPER + ALT + O"] = "usage" }) do
   hl.unbind(key)
   hl.bind(key, hl.dsp.exec_cmd("qs -c pebble ipc call " .. panel .. " toggle"))
 end

@@ -151,7 +151,8 @@ Drawer {
 
     function footnote(a: var): string {
         if (!a) return "";
-        if (a.limitsStatus === "signin") return "Open Claude Code to refresh sign-in";
+        const run = a.command ? "Run " + a.command : "Open Claude Code";
+        if (a.limitsStatus === "signin") return run + " to refresh sign-in";
         if (!hasLimits(a)) return a.limitsNote ?? "Plan limits aren't in the local logs";
         const p = primaryOf(a), bits = [];
         for (const l of a.limits) {
@@ -161,6 +162,7 @@ Drawer {
         }
         if (!a.limits.some(l => l.label === "Session")) bits.push("No 5-hour limit on this plan");
         if (a.limitsStatus === "offline" && p?.observedAt) bits.push("Offline · as of " + ago(p.observedAt));
+        if (a.limitsStatus === "stale" && p?.observedAt) bits.push("As of " + ago(p.observedAt) + " · " + run.toLowerCase() + " to update");
         return bits.join("    ");
     }
 
