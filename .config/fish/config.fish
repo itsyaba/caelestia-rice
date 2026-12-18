@@ -34,15 +34,15 @@ if status is-interactive
 
     # Claude and terminal shortcuts
     abbr c 'clear'
-    abbr cc 'CLAUDE_CONFIG_DIR=~/.claude-b claude'
-    abbr ccb 'claude'
+    abbr cc 'claude-as main'
+    abbr ccb 'claude-as second'
 
     # Volume boost (1.0 = 100%)
     abbr upp 'wpctl set-volume @DEFAULT_AUDIO_SINK@ 1.3'
     abbr norm 'wpctl set-volume @DEFAULT_AUDIO_SINK@ 1.0'
 
-    # Custom colours
-    cat ~/.local/state/caelestia/sequences.txt 2> /dev/null
+
+    # (Caelestia colour sequences off: Omarchy themes the terminal)
 
     # For jumping between prompts in foot terminal
     function mark_prompt_start --on-event fish_prompt

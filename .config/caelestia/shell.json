@@ -1,124 +1,212 @@
 {
-    "appearance": {
-        "anim": {
-            "durations": {
-                "scale": 0.8
-            }
-        },
-        "transparency": {
-            "base": 0.55,
-            "enabled": true,
-            "layers": 0.4
-        }
+  "appearance": {
+    "anim": {
+      "durations": {
+        "scale": 0.8
+      }
     },
-    "background": {
-        "desktopClock": {
-            "enabled": true,
-            "position": "top-center",
-            "scale": 1.4,
-            "shadow": {
-                "blur": 0.4,
-                "enabled": false,
-                "opacity": 0.5
-            }
-        },
-        "visualiser": {
-            "autoHide": true,
-            "blur": true,
-            "enabled": false,
-            "rounding": 2,
-            "spacing": 2.5
-        },
-        "wallpaperEnabled": true
+    "transparency": {
+      "base": 0.55,
+      "enabled": true,
+      "layers": 0.4
     },
-    "bar": {
-        "clock": {
-            "background": true
-        },
-        "persistent": false,
-        "popouts": {
-            "tray": true
-        },
-        "scrollActions": {
-            "workspaces": true
-        },
-        "showOnHover": true,
-        "tray": {
-            "background": false,
-            "compact": true,
-            "recolour": false
-        },
-        "workspaces": {
-            "activeIndicator": true,
-            "occupiedBg": true,
-            "shown": 6
-        }
+    "font": {
+      "scale": 0.85
     },
-    "border": {
-        "rounding": 21,
-        "thickness": 10
+    "padding": {
+      "scale": 0.8
     },
-    "general": {
-        "apps": {
-            "terminal": [
-                "kitty"
-            ]
-        }
-    },
-    "launcher": {
-        "favouriteApps": [
-            "zen",
-            "dev.zed.Zed",
-            "spotify",
-            "io.github.kukuruzka165.materialgram",
-            "kitty",
-            "io.github.seadve.Kooha"
-        ],
-        "useFuzzy": {
-            "apps": false
-        }
-    },
-    "notifs": {
-        "defaultExpireTimeout": 6500
-    },
-    "services": {
-        "clockFormat": "Auto",
-        "smartScheme": false,
-        "weatherUnits": "Celsius"
-    },
-    "utilities": {
-        "quickToggles": [
-            {
-                "enabled": true,
-                "id": "wifi"
-            },
-            {
-                "enabled": true,
-                "id": "bluetooth"
-            },
-            {
-                "enabled": true,
-                "id": "mic"
-            },
-            {
-                "enabled": true,
-                "id": "settings"
-            },
-            {
-                "enabled": false,
-                "id": "gameMode"
-            },
-            {
-                "enabled": true,
-                "id": "dnd"
-            },
-            {
-                "enabled": false,
-                "id": "vpn"
-            }
-        ],
-        "toasts": {
-            "nowPlaying": true
-        }
+    "spacing": {
+      "scale": 0.85
     }
+  },
+  "background": {
+    "desktopClock": {
+      "enabled": true,
+      "position": "top-center",
+      "scale": 1.4,
+      "shadow": {
+        "blur": 0.4,
+        "enabled": false,
+        "opacity": 0.5
+      }
+    },
+    "visualiser": {
+      "autoHide": true,
+      "blur": true,
+      "enabled": false,
+      "rounding": 2,
+      "spacing": 2.5
+    },
+    "wallpaperEnabled": true
+  },
+  "bar": {
+    "clock": {
+      "background": true
+    },
+    "persistent": false,
+    "popouts": {
+      "tray": true
+    },
+    "scrollActions": {
+      "workspaces": true
+    },
+    "showOnHover": true,
+    "tray": {
+      "background": false,
+      "compact": true,
+      "recolour": false
+    },
+    "workspaces": {
+      "activeIndicator": true,
+      "occupiedBg": true,
+      "shown": 6,
+      "perMonitor": false
+    }
+  },
+  "border": {
+    "rounding": 21,
+    "thickness": 4
+  },
+  "general": {
+    "apps": {
+      "terminal": [
+        "kitty"
+      ]
+    },
+    "idle": {
+      "inhibitWhenAudio": true,
+      "lockBeforeSleep": true,
+      "timeouts": [
+        {
+          "enabled": true,
+          "timeout": 150,
+          "respectInhibitors": true,
+          "inhibitWhenAudio": false,
+          "inhibitWhenCharging": false,
+          "idleAction": [
+            "sh",
+            "-c",
+            "[ \"$(qs -c caelestia ipc call lock isLocked)\" = true ] || exec omarchy-launch-screensaver"
+          ],
+          "returnAction": [
+            "pkill",
+            "-f",
+            "[/]usr/lib/omarchy-screensaver/omarchy-screensaver"
+          ]
+        },
+        {
+          "enabled": true,
+          "idleAction": "lock",
+          "inhibitWhenAudio": false,
+          "inhibitWhenCharging": true,
+          "respectInhibitors": true,
+          "timeout": 180
+        },
+        {
+          "enabled": true,
+          "timeout": 180,
+          "respectInhibitors": true,
+          "inhibitWhenAudio": false,
+          "inhibitWhenCharging": false,
+          "idleAction": [
+            "pkill",
+            "-f",
+            "[/]usr/lib/omarchy-screensaver/omarchy-screensaver"
+          ]
+        },
+        {
+          "enabled": true,
+          "idleAction": "dpms off",
+          "inhibitWhenAudio": false,
+          "inhibitWhenCharging": false,
+          "respectInhibitors": true,
+          "returnAction": "dpms on",
+          "timeout": 300
+        },
+        {
+          "enabled": true,
+          "idleAction": [
+            "systemctl",
+            "suspend"
+          ],
+          "inhibitWhenAudio": false,
+          "inhibitWhenCharging": true,
+          "respectInhibitors": true,
+          "timeout": 600
+        },
+        {
+          "enabled": true,
+          "idleAction": [
+            "systemctl",
+            "suspend"
+          ],
+          "inhibitWhenAudio": false,
+          "inhibitWhenCharging": false,
+          "respectInhibitors": true,
+          "timeout": 10800
+        }
+      ]
+    }
+  },
+  "launcher": {
+    "favouriteApps": [
+      "zen",
+      "dev.zed.Zed",
+      "spotify",
+      "io.github.kukuruzka165.materialgram",
+      "kitty",
+      "io.github.seadve.Kooha"
+    ],
+    "useFuzzy": {
+      "apps": false
+    }
+  },
+  "notifs": {
+    "defaultExpireTimeout": 6500
+  },
+  "services": {
+    "clockFormat": "Auto",
+    "smartScheme": false,
+    "weatherUnits": "Celsius"
+  },
+  "utilities": {
+    "quickToggles": [
+      {
+        "enabled": true,
+        "id": "wifi"
+      },
+      {
+        "enabled": true,
+        "id": "bluetooth"
+      },
+      {
+        "enabled": true,
+        "id": "mic"
+      },
+      {
+        "enabled": true,
+        "id": "settings"
+      },
+      {
+        "enabled": false,
+        "id": "gameMode"
+      },
+      {
+        "enabled": true,
+        "id": "dnd"
+      },
+      {
+        "enabled": false,
+        "id": "vpn"
+      }
+    ],
+    "toasts": {
+      "fullscreen": "off",
+      "nowPlaying": true
+    }
+  },
+  "paths": {
+    "wallpaperDir": "/home/yeab/Pictures/Wallpapers/omarchy"
+  }
 }

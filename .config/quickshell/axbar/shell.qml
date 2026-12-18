@@ -87,10 +87,14 @@ ShellRoot {
 
             // Only on an empty desktop: hide as soon as the workspace has a window.
             readonly property var wsObj: Hyprland.workspaces.values.find(w => w.id === activeWs)
-            readonly property bool shown: shell.peek || !wsObj || (wsObj.toplevels?.values?.length ?? wsObj.lastIpcObject?.windows ?? 0) === 0
+            // hidden while the wallpaper intro plays; slides in once it's done
+            readonly property bool introBusy: intros.instances.some(i => i.screen === modelData && i.busy)
+            readonly property bool shown: shell.peek || !introBusy && (!wsObj || (wsObj.toplevels?.values?.length ?? wsObj.lastIpcObject?.windows ?? 0) === 0)
 
             WlrLayershell.namespace: "axbar"
-            WlrLayershell.layer: WlrLayer.Top
+            // Bottom on the empty desktop so Caelestia's notifications/drawers draw over it;
+            // Top while peeking (Super+J) so it shows above windows.
+            WlrLayershell.layer: shell.peek ? WlrLayer.Top : WlrLayer.Bottom
             anchors { top: true; left: true; right: true }
             implicitHeight: shell.pillH + 6
             exclusiveZone: 0   // floats over the desktop; never pushes windows down
@@ -154,6 +158,7 @@ ShellRoot {
 
             // ── centre: notch flush with the top edge ──
             RowLayout {
+                id: centre
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.top
                 spacing: 6
@@ -246,89 +251,134 @@ ShellRoot {
                 }
             }
 
-            // ── right: Claude sessions + Claude icon (opens Pebble's usage panel) ──
+            // ── right: script chips + ONE Claude pill for every session ──
+            //   star: spins while any session works, pulses amber while one needs you
+            //   dots: one per session (stretched + breathing = working, amber = waiting, faint = done); click a dot to jump
+            //   label: the session that matters most right now
+            //   click: jump to the session waiting on you, else open the notch's Claude tab · right-click: usage panel
             RowLayout {
                 anchors { right: parent.right; rightMargin: 6; top: parent.top; topMargin: 4 }
                 spacing: 6
 
                 // command-driven chips from ~/.config/axbar/chips.json
-                Repeater {
-                    model: chipsCfg.chips
-                    ScriptChip { required property var modelData; spec: modelData }
-                }
-
-                Repeater {
-                    model: claude.sessions
-                    Pill {
-                        id: chip
-                        required property var modelData
-                        readonly property string st: modelData.status
-                        readonly property color tone: st === "waiting" ? Theme.warm : st === "working" ? "#d97757" : Theme.fg
-                        implicitWidth: chipRow.implicitWidth + 20
-                        color: chipMa.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25) : Theme.frost
-                        border.color: st === "waiting" ? Theme.warm : Theme.rim
-                        Row {
-                            id: chipRow
-                            anchors.centerIn: parent
-                            spacing: 7
-                            Item {
-                                width: 14; height: 14
-                                anchors.verticalCenter: parent.verticalCenter
-                                Image {
-                                    anchors.fill: parent
-                                    visible: chip.st !== "done"
-                                    source: Qt.resolvedUrl("claude.svg")
-                                    sourceSize: Qt.size(28, 28)
-                                    RotationAnimation on rotation {
-                                        running: chip.st === "working"
-                                        loops: Animation.Infinite
-                                        from: 0; to: 360; duration: 2400
-                                    }
-                                    SequentialAnimation on opacity {
-                                        running: chip.st === "waiting"
-                                        loops: Animation.Infinite
-                                        NumberAnimation { to: 0.3; duration: 600 }
-                                        NumberAnimation { to: 1; duration: 600 }
-                                    }
-                                }
-                                Text {
-                                    anchors.centerIn: parent
-                                    visible: chip.st === "done"
-                                    text: "check_circle"
-                                    font.family: Theme.icons
-                                    font.pixelSize: 15
-                                    color: Theme.accent
-                                }
-                            }
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: Math.min(implicitWidth, 150)
-                                elide: Text.ElideRight
-                                text: chip.modelData.title
-                                font.family: Theme.family
-                                font.pixelSize: 12
-                                font.weight: Font.Medium
-                                color: Theme.fg
-                            }
-                        }
-                        MouseArea {
-                            id: chipMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: claude.jump(chip.modelData.sid)
-                        }
+                RowLayout {
+                    spacing: 6
+                    Repeater {
+                        model: chipsCfg.chips
+                        ScriptChip { required property var modelData; spec: modelData }
                     }
                 }
 
-                RoundButton {
-                    onClicked: shell.run(["qs", "-c", "pebble", "ipc", "call", "usage", "toggle"])
-                    Image {
+                Pill {
+                    id: cl
+                    readonly property var ss: claude.sessions
+                    readonly property var waitingS: ss.filter(x => x.status === "waiting")
+                    readonly property var workingS: ss.filter(x => x.status === "working")
+                    readonly property string mood: waitingS.length ? "waiting" : workingS.length ? "working" : ss.length ? "done" : "idle"
+                    readonly property var lead: waitingS[0] ?? workingS[0] ?? null
+                    readonly property string label: mood === "waiting" ? "Needs you · " + (lead?.title ?? "")
+                                                  : mood === "working" ? (lead?.title ?? "")
+                                                  : ss.length === 1 ? "Done · " + ss[0].title
+                                                  : ss.length + " sessions done"
+
+                    implicitWidth: ss.length ? clRow.implicitWidth + 26 : shell.pillH
+                    clip: true
+                    color: clMa.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25)
+                         : mood === "waiting" ? Qt.rgba(Theme.warm.r, Theme.warm.g, Theme.warm.b, 0.18) : Theme.frost
+                    border.color: mood === "waiting" ? Theme.warm : Theme.rim
+                    Behavior on implicitWidth { NumberAnimation { duration: 380; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
+                    Behavior on color { ColorAnimation { duration: 250 } }
+
+                    MouseArea {
+                        id: clMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: e => {
+                            if (e.button === Qt.RightButton) shell.run(["qs", "-c", "pebble", "ipc", "call", "usage", "toggle"]);
+                            else if (cl.waitingS.length) claude.jump(cl.waitingS[0].sid);
+                            else shell.toggleNotch("claude", bar.modelData);
+                        }
+                    }
+
+                    Row {
+                        id: clRow
                         anchors.centerIn: parent
-                        width: 18; height: 18
-                        source: Qt.resolvedUrl("claude.svg")
-                        sourceSize: Qt.size(36, 36)
-                        smooth: true
+                        spacing: 9
+
+                        Image {
+                            id: star
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 18; height: 18
+                            source: Qt.resolvedUrl("claude.svg")
+                            sourceSize: Qt.size(36, 36)
+                            smooth: true
+                            RotationAnimation on rotation {
+                                running: cl.mood === "working"
+                                loops: Animation.Infinite
+                                from: 0; to: 360; duration: 2400
+                                onRunningChanged: if (!running) star.rotation = 0
+                            }
+                            SequentialAnimation on opacity {
+                                running: cl.mood === "waiting"
+                                loops: Animation.Infinite
+                                onRunningChanged: if (!running) star.opacity = 1
+                                NumberAnimation { to: 0.35; duration: 600 }
+                                NumberAnimation { to: 1; duration: 600 }
+                            }
+                        }
+
+                        Row {
+                            visible: cl.ss.length > 0
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 4
+                            Repeater {
+                                model: cl.ss.slice(0, 8)
+                                Rectangle {
+                                    id: dot
+                                    required property var modelData
+                                    readonly property string st: modelData.status
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: st === "working" ? 14 : 7
+                                    height: 7
+                                    radius: 3.5
+                                    color: st === "waiting" ? Theme.warm : st === "working" ? "#d97757"
+                                         : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, dotMa.containsMouse ? 0.9 : 0.4)
+                                    scale: dotMa.containsMouse ? 1.35 : 1
+                                    Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                                    Behavior on scale { NumberAnimation { duration: 160 } }
+                                    Behavior on color { ColorAnimation { duration: 250 } }
+                                    SequentialAnimation on opacity {
+                                        running: dot.st !== "done"
+                                        loops: Animation.Infinite
+                                        onRunningChanged: if (!running) dot.opacity = 1
+                                        NumberAnimation { to: 0.45; duration: dot.st === "waiting" ? 500 : 900; easing.type: Easing.InOutSine }
+                                        NumberAnimation { to: 1; duration: dot.st === "waiting" ? 500 : 900; easing.type: Easing.InOutSine }
+                                    }
+                                    MouseArea {
+                                        id: dotMa
+                                        anchors.fill: parent
+                                        anchors.margins: -4
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: claude.jump(dot.modelData.sid)
+                                    }
+                                }
+                            }
+                        }
+
+                        Text {
+                            visible: cl.ss.length > 0
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, 210)
+                            elide: Text.ElideRight
+                            text: cl.label
+                            font.family: Theme.family
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
+                            color: cl.mood === "waiting" ? Theme.warm : Theme.fg
+                        }
                     }
                 }
             }
@@ -337,6 +387,28 @@ ShellRoot {
     }
 
     Overview { id: overview; screen: Quickshell.screens[0] }
+
+    // the wallpaper's intro clip replays whenever you land on an empty workspace
+    Variants {
+        id: intros
+        model: Quickshell.screens
+        Intro { required property var modelData; screen: modelData }
+    }
+    IpcHandler {
+        target: "intro"
+        function play(): void { for (const i of intros.instances) i.play(); }
+        function preview(): void { for (const i of intros.instances) { i.preview = true; i.play(); } }
+    }
+
+    // CPU · memory · disk gauges on the desktop under Caelestia's clock (one per screen)
+    Variants {
+        model: Quickshell.screens
+        Vitals {
+            required property var modelData
+            screen: modelData
+            hold: intros.instances.some(i => i.screen === modelData && i.busy)
+        }
+    }
 
     // ── media: the player we care about (playing > pinned > Spotify > anything) ──
     QtObject {

@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
-"""Responsive system showcase, rendered with live Fastfetch data.
-Ported from denonmaryland/omarchy-dotfiles; colors follow the Caelestia scheme.
-Name: ~/.config/fastfetch/brand.txt   Logo: ~/.config/fastfetch/logo.txt"""
-import json, os, re, shutil, subprocess, sys
+"""Responsive system showcase, rendered with live Fastfetch data."""
+import json, os, re, shutil, subprocess, sys, tomllib
 from pathlib import Path
 from datetime import datetime
 ROOT=Path.home()/'.config/fastfetch'
-try: scheme=json.loads((Path.home()/'.local/state/caelestia/scheme.json').read_text())
-except (OSError,ValueError): scheme={}
-_c=scheme.get('colours',{})
-# Map the Caelestia (Material) scheme onto the dashboard's palette roles.
-_roles={'accent':'primary','cyan':'tertiary','foreground':'onSurface','muted':'outline','green':'success','red':'error','magenta':'secondary','background':'surface'}
-theme={k:_c[v] for k,v in _roles.items() if v in _c}
+CURRENT=Path.home()/'.local/state/omarchy/current/theme'
+try: theme=tomllib.loads((CURRENT/'colors.toml').read_text())
+except (OSError,ValueError): theme={}
 def brand_name():
-    try: return (ROOT/'brand.txt').read_text().strip() or os.environ.get('USER','linux').upper()
-    except OSError: return os.environ.get('USER','linux').upper()
+    """Same name as the menu title: "root": {"title": ...} in Omarchy's menu extension file."""
+    try:
+        import re
+        text=(Path.home()/'.config/omarchy/extensions/omarchy-menu.jsonc').read_text()
+        m=re.search(r'"root"\s*:\s*\{[^}]*?"title"\s*:\s*"([^"]+)"',text)
+        if m: return m.group(1)
+    except Exception:
+        pass
+    return 'OMARCHY'
 BRAND=brand_name()
 def color(key,default):
     value=theme.get(key,default).lstrip('#')
@@ -44,7 +46,7 @@ def rate(n): return f'{n/1024:.1f} KiB/s'
 def run(args,fallback='unknown'):
     try: return subprocess.check_output(args,text=True,stderr=subprocess.DEVNULL,timeout=2).strip()
     except (OSError,subprocess.SubprocessError): return fallback
-name=' · '.join(x for x in (scheme.get('name'),scheme.get('variant'),scheme.get('mode')) if x) or 'default'
+name=run(['omarchy','theme','current'],CURRENT.resolve().name)
 cpu=d('cpu'); gpu=first('gpu'); mem=d('memory'); swap=d('swap'); disk=next((x for x in data.get('disk',[]) if x['mountpoint']=='/'),{})
 net=first('netio'); bat=first('battery'); display=first('display'); wm=d('wm'); kernel=d('kernel')
 up=int(d('uptime').get('uptime',0)/1000); proc=d('processes'); usage=data.get('cpuusage') or [0]
@@ -60,7 +62,7 @@ def resource(key):
 hardware=[('Model',d('host').get('name','')),('Processor',cpu.get('cpu','')),('Topology',f"{cores.get('physical','?')} cores / {cores.get('logical','?')} threads"),('Boost',f"{cpu.get('frequency',{}).get('max',0)/1000:.2f} GHz"),('Graphics',gpu.get('name','')),('GPU driver',gpu.get('driver','')),('Display',f"{display.get('output',{}).get('width','?')} × {display.get('output',{}).get('height','?')}  /  {display.get('output',{}).get('refreshRate',0):.0f} Hz"),('Board',d('board').get('name','')),('Firmware',d('bios').get('version',''))]
 ram_meter,ram_size=resource('memory'); swap_meter,swap_size=resource('swap'); db=disk.get('bytes',{}); total=db.get('total',1); used=total-db.get('free',total)
 telemetry=[('CPU',meter(sum(usage)/len(usage))),('Memory',ram_meter),('Allocated',ram_size),('Swap',swap_meter),('Swap used',swap_size),('Root disk',meter(used/total*100)),('Capacity',f'{size(used)} / {size(total)}'),('Filesystem',disk.get('filesystem','')),('Processes',f"{proc.get('processes','?')} / {proc.get('threads','?')} threads"),('Load avg','  '.join(f'{x:.2f}' for x in (data.get('loadavg') or []))),('Battery',f"{bat.get('capacity',0):.0f}%  /  {', '.join(bat.get('status',[]))}")]
-system=[('Distribution',d('os').get('prettyName','')+' · Arch Linux'),('Kernel',kernel.get('release','')),('Architecture',kernel.get('architecture','')),('Uptime',f'{up//86400}d {up%86400//3600}h {up%3600//60}m'),('Packages',str(d('packages').get('all','?'))),('Session',wm.get('protocolName','')),('Snapshot',datetime.now().strftime('%H:%M:%S  /  %d %b %Y'))]
+system=[('Distribution',f'{BRAND} · Arch Linux'),('Kernel',kernel.get('release','')),('Architecture',kernel.get('architecture','')),('Uptime',f'{up//86400}d {up%86400//3600}h {up%3600//60}m'),('Packages',str(d('packages').get('all','?'))),('Session',wm.get('protocolName','')),('Snapshot',datetime.now().strftime('%H:%M:%S  /  %d %b %Y'))]
 term=d('terminal'); font=d('terminalfont')
 # The outer Fastfetch process otherwise looks like a terminal to the inner one.
 terminal_name=''
@@ -76,13 +78,7 @@ for _ in range(32):
     except (OSError,AttributeError,ValueError): break
 terminal_label=terminal_name or 'not detected'
 font_label='terminal default'
-if terminal_name=='kitty':
-    try: conf=(Path.home()/'.config/kitty/kitty.conf').read_text()
-    except OSError: conf=''
-    fam=re.search(r'^font_family\s+(.+)$',conf,re.M); size=re.search(r'^font_size\s+([\d.]+)',conf,re.M)
-    family=fam.group(1).strip() if fam else run(['fc-match','monospace','-f','%{family[0]}'],'monospace')
-    font_label=f"{family} / {size.group(1) if size else '11'}pt"
-elif terminal_name in ('foot','footclient'):
+if terminal_name in ('foot','footclient'):
     try:
         conf=(Path.home()/'.config/foot/foot.ini').read_text()
         font_label=re.search(r'^font=(.+)$',conf,re.M).group(1).replace(':size=',' / ')+'pt'
@@ -106,7 +102,7 @@ def stack(*cards):
         if lines: lines.append('')
         lines+=c
     return lines
-logo_path=ROOT/'logo.txt'
+logo_path=Path.home()/'.config/omarchy/branding/about.txt'
 logo=logo_path.read_text().splitlines() if logo_path.exists() else [BRAND]
 lw=max(map(len,logo)); gap=3
 print()
